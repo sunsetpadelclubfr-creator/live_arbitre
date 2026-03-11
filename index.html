@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sunset Scoreboard — V18 Externe GitHub Pages</title>
+  <style>
+    :root{
+      --bg:#eef5ff;
+      --card:#f7fbff;
+      --line:#d5dfec;
+      --text:#13284c;
+      --muted:#6d84a6;
+      --accent:#ff9548;
+      --accent2:#ffb271;
+      --accentSoft:#fff0e4;
+      --shadow:0 14px 30px rgba(19,40,76,.08);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:linear-gradient(180deg,#edf4ff 0%,#f8fbff 100%);color:var(--text);font-family:Inter,Arial,sans-serif;overflow:hidden}
+    button,input,select,textarea{font:inherit}
+    .app{max-width:1100px;margin:0 auto;padding:14px}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .hidden{display:none !important}
+
+    .header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+    .title{font-size:28px;font-weight:900;letter-spacing:-.03em}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .setup{padding:16px}
+    .setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field label{font-size:12px;color:var(--muted);font-weight:800}
+    .field input,.field select{height:46px;border-radius:16px;border:1px solid var(--line);background:#fff;padding:0 14px;color:var(--text)}
+    .setup-actions{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+    .launch{height:56px;border:0;border-radius:18px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:900;cursor:pointer;font-size:18px}
+    .hint{margin-top:10px;color:var(--muted);font-size:12px}
+
+    .score-screen{padding:8px}
+    .scoreboard-shell{background:#dceaf8;border:1px solid #c8d7e8;border-radius:28px;padding:10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+    .scoreboard-frame{position:relative;background:#eaf3fc;border-radius:24px;overflow:hidden;min-height:82vh}
+    .top-strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 18px 0}
+    .team-name{font-size:28px;font-weight:900;line-height:1.05;text-transform:uppercase;letter-spacing:-.01em}
+    .team-name.right{text-align:right}
+    .serve-badge{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:12px;font-weight:900;color:var(--accent)}
+    .serve-wrap{text-align:center}
+    .tv-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:5}
+    .set-board{background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:16px;padding:8px 10px;min-width:86px}
+    .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-items:center}
+    .set-pill{min-width:26px;text-align:center;font-size:18px;font-weight:900;color:var(--text)}
+    .clock-box{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:16px;padding:8px 12px;text-align:center;min-width:110px;position:relative;opacity:.72;transition:opacity .2s ease, background .2s ease, box-shadow .2s ease}
+    .clock-box.paused{opacity:1;background:#ffffff;box-shadow:0 0 0 2px rgba(255,149,72,.18)}
+    .clock-k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;font-weight:800}
+    .clock-v{font-size:24px;font-weight:900}
+    .summary-line{margin-top:4px;font-size:15px;font-weight:800;color:var(--muted);text-align:center}
+
+    .score-zone{display:grid;grid-template-columns:1fr 1fr;min-height:82vh}
+    .side{position:relative;padding:22px 18px 96px;display:flex;flex-direction:column;justify-content:center}
+    .side.left{background:rgba(255,255,255,.36)}
+    .side.right{background:rgba(234,243,252,.18)}
+    .score-big{font-size:270px;line-height:.88;font-weight:900;letter-spacing:-.09em;text-align:center;color:var(--text);transition:transform .18s ease,color .28s ease,text-shadow .28s ease;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+    .score-big:active{transform:scale(1.06)}
+    .score-big.pop{transform:scale(1.1)}
+    .score-big.blink{animation:scoreBlink .36s ease 1}
+    @keyframes scoreBlink{0%{opacity:1}35%{opacity:.18}70%{opacity:1}100%{opacity:1}}
+    .side.leader{background:linear-gradient(180deg, rgba(255,149,72,.12) 0%, rgba(255,149,72,.18) 100%)}
+    .side.leader .score-big{color:var(--accent);text-shadow:0 10px 22px rgba(255,149,72,.20)}
+
+    .bottom-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+    .btn{height:52px;border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:900;cursor:pointer}
+    .btn.ghost{background:var(--accentSoft)}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;border:0}
+
+    .history{padding:14px;margin-top:12px}
+    .history-title{font-weight:900;margin-bottom:10px}
+    .history-list{display:grid;gap:8px}
+    .history-item{padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:left;cursor:pointer}
+    .history-item .line1{font-weight:900}
+    .history-item .line2{margin-top:5px;color:var(--muted);font-size:13px}
+    .history-item .line3{margin-top:5px;color:var(--muted);font-size:11px}
+
+    .modal{display:none;position:fixed;inset:0;background:rgba(15,25,40,.42);padding:18px;z-index:60;align-items:center;justify-content:center}
+    .modal-card{max-width:760px;width:100%;background:#fffdfb;border:1px solid var(--line);border-radius:24px;padding:18px}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+    .modal-title{font-size:22px;font-weight:900}
+    .modal-close{height:42px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:0 14px;font-weight:800;cursor:pointer}
+    .modal textarea{width:100%;min-height:250px;border:1px solid var(--line);border-radius:18px;padding:14px;color:var(--text);background:#fff}
+    .copy-btn{margin-top:12px;height:48px;border:0;border-radius:16px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:900;cursor:pointer;padding:0 18px}
+
+    .score-rotated-wrap{position:fixed;inset:0;background:linear-gradient(180deg,#edf4ff 0%,#f8fbff 100%);overflow:hidden;z-index:40}
+    .score-rotated-stage{
+      position:absolute;top:0;left:0;width:100vh;height:100vw;
+      transform:rotate(90deg) translateY(-100%);
+      transform-origin:top left;overflow:hidden;
+      background:linear-gradient(180deg,#edf4ff 0%,#f8fbff 100%);
+    }
+    .score-rotated-stage .score-screen-wrap{
+      width:100vh;height:100vw;display:flex;flex-direction:column;padding:8px;gap:8px;
+    }
+    .score-rotated-stage .score-screen{padding:0;flex:1;display:flex;flex-direction:column}
+    .score-rotated-stage .scoreboard-shell{padding:6px;flex:1}
+    .score-rotated-stage .scoreboard-frame{min-height:0;height:100%}
+    .score-rotated-stage .score-zone{min-height:0;height:100%}
+    .score-rotated-stage .side{min-height:0;height:100%;padding:12px 12px 64px}
+    .score-rotated-stage .score-big{font-size:min(33vw, 300px)}
+    .score-rotated-stage .bottom-controls{margin-top:6px;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .score-rotated-stage .team-name{font-size:22px}
+    .score-rotated-stage .set-board{min-width:74px}
+    .score-rotated-stage .clock-v{font-size:19px}
+    .score-rotated-stage .summary-line{font-size:14px}
+    .score-rotated-stage .btn{height:22px;border-radius:8px;font-size:10px;padding:0 6px;opacity:.9}
+
+    .field input{min-width:0}
+    .pair-row{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;width:100%}
+    .pair-row input{width:100%;max-width:100%;font-size:14px;padding:6px 8px;text-transform:uppercase}
+    .pair-sep{font-weight:900;color:var(--muted);text-align:center;padding:0 2px}
+
+    @media (max-width: 860px){
+      .app{padding:10px}
+      .setup-grid{grid-template-columns:1fr}
+      .scoreboard-frame,.score-zone{min-height:76vh}
+      .top-strip{padding:12px 12px 0}
+      .team-name{font-size:22px}
+      .score-big{font-size:190px}
+      .clock-v{font-size:22px}
+      .set-pill{font-size:17px}
+      .bottom-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:600px){
+      .pair-row input{font-size:13px;padding:5px 6px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="setupScreen" style="height:100vh;overflow:auto;padding-bottom:20px">
+    <div class="header">
+      <div>
+        <div class="title">Sunset Scoreboard</div>
+        <div class="subtitle">Configuration en portrait puis écran score en paysage visuel, sans scroll. Tap sur le score = point, appui long = annuler. Bluetooth V18 prêt pour test multi-boutons hors GoodBarber.</div>
+      </div>
+    </div>
+
+    <div class="panel setup">
+      <div class="setup-grid">
+        <div class="field">
+          <label>Règle du jeu</label>
+          <select id="gameRule">
+            <option value="golden">Golden point</option>
+            <option value="classic">Avantage classique</option>
+            <option value="doubleAdvantageStar">2 avantages puis star point</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Paire A</label>
+          <div class="pair-row">
+            <input id="teamA1" value="Nom 1" maxlength="12" />
+            <div class="pair-sep">/</div>
+            <input id="teamA2" value="Nom 2" maxlength="12" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Paire B</label>
+          <div class="pair-row">
+            <input id="teamB1" value="Nom 1" maxlength="12" />
+            <div class="pair-sep">/</div>
+            <input id="teamB2" value="Nom 2" maxlength="12" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Sets gagnants</label>
+          <select id="setsToWin">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Jeux par set</label>
+          <select id="gamesPerSet">
+            <option value="6" selected>6</option>
+            <option value="9">9</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Premier serveur</label>
+          <select id="firstServer">
+            <option value="0">Équipe A</option>
+            <option value="1">Équipe B</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tie-break</label>
+          <select id="enableTiebreak">
+            <option value="true" selected>Oui</option>
+            <option value="false">Non</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setup-actions">
+        <button class="launch" id="startMatchBtn">Lancer le match</button>
+      </div>
+      <div class="hint">Version V18 externe à héberger sur GitHub Pages. CamKix / Flic / Satechi : mode 1 seul bouton avec 1 clic = paire A, 2 clics = paire B, clic long = annuler. Les annonces audio utilisent tes fichiers MP3 déjà hébergés.</div>
+    </div>
+
+    <div class="panel history">
+      <div class="history-title">Historique des tournois</div>
+      <div class="history-list" id="historyList">
+        <div class="history-item" style="cursor:default">Aucun match terminé pour le moment.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scoreScreen" class="hidden">
+    <div class="score-rotated-wrap">
+      <div class="score-rotated-stage">
+        <div class="score-screen-wrap">
+          <div class="panel score-screen">
+            <div class="scoreboard-shell">
+              <div class="scoreboard-frame">
+                <div class="top-strip">
+                  <div class="team-name" id="teamANameTop">Équipe A</div>
+                  <div class="serve-wrap"><div class="serve-badge" id="serveMid">Service</div></div>
+                  <div class="team-name right" id="teamBNameTop">Équipe B</div>
+                </div>
+
+                <div class="tv-center">
+                  <div style="position:absolute;top:-120px;bottom:-120px;left:50%;width:2px;background:rgba(19,40,76,.08);transform:translateX(-50%);"></div>
+                  <div class="set-board">
+                    <div class="set-grid">
+                      <div class="set-pill" id="setA1">0</div><div class="set-pill" id="setB1">0</div>
+                      <div class="set-pill" id="setA2">0</div><div class="set-pill" id="setB2">0</div>
+                    </div>
+                  </div>
+                  <div class="clock-box">
+                    <div class="clock-k">Chrono</div>
+                    <div class="clock-v" id="matchClock">00:00</div>
+                  </div>
+                  <div class="summary-line" id="statusText">Prêt.</div>
+                </div>
+
+                <div class="score-zone">
+                  <div class="side left" id="teamPanelA">
+                    <div class="score-big" id="pointA">0</div>
+                  </div>
+                  <div class="side right" id="teamPanelB">
+                    <div class="score-big" id="pointB">0</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bottom-controls">
+              <button class="btn" id="pauseBtn">Pause chrono</button>
+              <button class="btn" id="undoBtn">Appui long = annuler</button>
+              <button class="btn" id="endMatchBtn">Fin match</button>
+              <button class="btn primary" id="backConfigBtn">Retour config</button>
+            </div>
+            <div style="margin-top:6px;text-align:center;font-size:11px;color:#6d84a6;font-weight:700" id="btStatus">Bluetooth: prêt (CamKix / Flic / Satechi)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="summaryModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title">Résumé prêt à publier</div>
+      <button class="modal-close" id="closeSummaryBtn">Fermer</button>
+    </div>
+    <textarea id="summaryText"></textarea>
+    <button class="copy-btn" id="copySummaryBtn">Copier le résumé</button>
+  </div>
+</div>
+
+<audio id="audioPlayer" preload="auto" playsinline></audio>
+
+<script>
+const AUDIO_BASE = "https://sunsetpadelclu1.goodbarber.app/docs/audio/fr/";
+const AUDIO_RATE = 1.15;
+const LABELS = ['0','15','30','40'];
+const audioCache = new Map();
+
+const state = {
+  config: {
+    sport:'padel',
+    gameRule:'golden',
+    teamA:'Équipe A',
+    teamB:'Équipe B',
+    setsToWin:2,
+    gamesPerSet:6,
+    enableTiebreak:true,
+    firstServer:0
+  },
+  started:false,
+  paused:false,
+  winner:null,
+  server:0,
+  gamePoints:[0,0],
+  games:[0,0],
+  sets:[],
+  history:[],
+  tournamentHistory:[],
+  audioQueue:[],
+  audioPlaying:false,
+  advantageWins:[0,0],
+  starPointActive:false,
+  elapsedSeconds:0,
+  timerHandle:null,
+  matchStats:{pointsA:0,pointsB:0,goldenSeen:false,starSeen:false},
+  lastDisplayedPoints:[null,null]
+};
+
+const AUDIO_FILES = [
+  '0_0','15_0','30_0','40_0',
+  '0_15','15_15','30_15','40_15',
+  '0_30','15_30','30_30','40_30',
+  '0_40','15_40','30_40',
+  '15_all','30_all','40_all',
+  'adv_team_a','adv_team_b',
+  'golden_point','star_point',
+  'jeu_team_a','jeu_team_b',
+  'set_team_a','set_team_b',
+  'match_team_a','match_team_b',
+  'audio_ok','action_annulee'
+];
+
+function $(id){ return document.getElementById(id); }
+
+function formatClock(total){
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+function stopTimer(){
+  if(state.timerHandle){
+    clearInterval(state.timerHandle);
+    state.timerHandle = null;
+  }
+}
+function startTimer(){
+  stopTimer();
+  state.timerHandle = setInterval(() => {
+    if(state.started && !state.paused && state.winner === null){
+      state.elapsedSeconds += 1;
+      if($('matchClock')) $('matchClock').textContent = formatClock(state.elapsedSeconds);
+    }
+  }, 1000);
+}
+function clearDefault(el){
+  const defaults = ["Nom 1","Nom 2","NOM 1","NOM 2"];
+  if(defaults.includes(el.value)){
+    el.value = "";
+  }
+}
+function enableAutoClear(id){
+  const el = $(id);
+  if(!el) return;
+  let cleared = false;
+  const clearNow = () => {
+    if(!cleared){
+      clearDefault(el);
+      cleared = true;
+    }
+  };
+  el.addEventListener('focus', clearNow);
+  el.addEventListener('click', clearNow);
+}
+function cfgFromUI(){
+  state.config.gameRule = $('gameRule').value;
+  const clean = (v, fallback) => (v.trim() || fallback).slice(0,12).toUpperCase();
+  const teamA1 = clean($('teamA1').value, 'NOM 1');
+  const teamA2 = clean($('teamA2').value, 'NOM 2');
+  const teamB1 = clean($('teamB1').value, 'NOM 1');
+  const teamB2 = clean($('teamB2').value, 'NOM 2');
+  state.config.teamA = teamA1 + ' / ' + teamA2;
+  state.config.teamB = teamB1 + ' / ' + teamB2;
+  $('teamA1').value = teamA1;
+  $('teamA2').value = teamA2;
+  $('teamB1').value = teamB1;
+  $('teamB2').value = teamB2;
+  state.config.setsToWin = Number($('setsToWin').value);
+  state.config.gamesPerSet = Number($('gamesPerSet').value);
+  state.config.enableTiebreak = $('enableTiebreak').value === 'true';
+  state.config.firstServer = Number($('firstServer').value);
+}
+
+function cloneState(){
+  return JSON.parse(JSON.stringify({
+    paused:state.paused, winner:state.winner, server:state.server, gamePoints:state.gamePoints,
+    games:state.games, sets:state.sets,
+    advantageWins:state.advantageWins, starPointActive:state.starPointActive,
+    elapsedSeconds:state.elapsedSeconds, matchStats:state.matchStats
+  }));
+}
+function saveSnapshot(){
+  state.history.push(cloneState());
+  if(state.history.length > 250) state.history.shift();
+}
+function restoreSnapshot(){
+  if(!state.history.length) return;
+  const s = state.history.pop();
+  Object.assign(state, s);
+  queueFiles(['action_annulee']);
+  render();
+}
+
+function wonSets(team){
+  let n = 0;
+  for(const s of state.sets){
+    if((s[0] > s[1] && team === 0) || (s[1] > s[0] && team === 1)) n++;
+  }
+  return n;
+}
+function isTiebreak(){
+  return state.config.enableTiebreak && state.games[0] === state.config.gamesPerSet && state.games[1] === state.config.gamesPerSet;
+}
+function displayPoint(team){
+  const own = state.gamePoints[team], opp = state.gamePoints[team === 0 ? 1 : 0], rule = state.config.gameRule;
+  if(isTiebreak()) return String(own);
+  if(rule === 'classic'){
+    if(own >= 3 && opp >= 3){
+      if(own === opp) return '40';
+      return own > opp ? 'AD' : '--';
+    }
+    return LABELS[own] || String(own);
+  }
+  if(rule === 'golden'){
+    if(own >= 3 && opp >= 3) return own === opp ? '40' : (LABELS[Math.min(own,3)] || String(own));
+    return LABELS[own] || String(own);
+  }
+  if(rule === 'doubleAdvantageStar'){
+    if(own >= 3 && opp >= 3){
+      if(own === opp && state.starPointActive) return '★';
+      if(own === opp) return '40';
+      return own > opp ? 'AD' : '--';
+    }
+    return LABELS[own] || String(own);
+  }
+  return String(own);
+}
+function currentStatusText(){
+  if(state.winner !== null) return (state.winner === 0 ? state.config.teamA : state.config.teamB) + ' a gagné le match';
+  if(state.paused) return 'Chrono en pause';
+  if(state.starPointActive) return 'Star point actif';
+  if(isTiebreak()) return 'Tie-break en cours';
+  const [a,b] = state.gamePoints;
+  if(state.config.gameRule === 'classic' && a >= 3 && b >= 3){
+    if(a === b) return 'Égalité';
+    return a > b ? 'Avantage ' + state.config.teamA : 'Avantage ' + state.config.teamB;
+  }
+  if(state.config.gameRule === 'golden' && a === 3 && b === 3) return 'Point décisif';
+  if(state.config.gameRule === 'doubleAdvantageStar' && a >= 3 && b >= 3){
+    if(a === b && state.starPointActive) return 'Star point';
+    if(a === b) return 'Égalité';
+    return a > b ? 'Avantage ' + state.config.teamA : 'Avantage ' + state.config.teamB;
+  }
+  return 'Match en cours';
+}
+function setSummary(){
+  const all = [...state.sets];
+  if(state.winner === null) all.push([...state.games]);
+  if(!all.length) return '0-0';
+  return all.map(s => s[0] + '-' + s[1]).join(' | ');
+}
+
+function filePath(name){ return AUDIO_BASE + name + '.mp3'; }
+function getCachedAudio(name){
+  if(!audioCache.has(name)){
+    const a = new Audio(filePath(name));
+    a.preload = 'auto';
+    a.playsInline = true;
+    audioCache.set(name, a);
+  }
+  return audioCache.get(name);
+}
+function warmAudioCache(){
+  AUDIO_FILES.forEach((name) => {
+    try { getCachedAudio(name).load(); } catch(e){}
+  });
+}
+function queueFiles(files){
+  state.audioQueue.push(...files);
+  pumpAudioQueue();
+}
+function playFile(name, onDone){
+  const a = getCachedAudio(name).cloneNode(true);
+  a.preload = 'auto';
+  a.playsInline = true;
+  a.playbackRate = AUDIO_RATE;
+  a.onended = () => onDone(true);
+  a.onerror = () => onDone(false);
+  const p = a.play();
+  if(p && p.catch){ p.catch(() => onDone(false)); }
+}
+function pumpAudioQueue(){
+  if(state.audioPlaying || !state.audioQueue.length) return;
+  state.audioPlaying = true;
+  const name = state.audioQueue.shift();
+  playFile(name, () => {
+    state.audioPlaying = false;
+    pumpAudioQueue();
+  });
+}
+function speakTeamName(name){
+  if(!('speechSynthesis' in window) || !name) return;
+  try{
+    const u = new SpeechSynthesisUtterance(name);
+    u.lang = 'fr-FR';
+    u.rate = .95;
+    window.speechSynthesis.speak(u);
+  } catch(e){}
+}
+function queuePersonalNameAnnouncement(team){
+  const name = team === 0 ? state.config.teamA : state.config.teamB;
+  setTimeout(() => speakTeamName(name), 220);
+}
+
+function scoreFileName(){
+  const a = state.gamePoints[0], b = state.gamePoints[1];
+  const serverTeam = state.server;
+  const serverPoints = serverTeam === 0 ? a : b;
+  const returnPoints = serverTeam === 0 ? b : a;
+  if(isTiebreak()) return null;
+
+  if(state.config.gameRule === 'classic'){
+    if(a >= 3 && b >= 3){
+      if(a === b) return '40_all';
+      return a > b ? 'adv_team_a' : 'adv_team_b';
+    }
+  }
+  if(state.config.gameRule === 'golden' && a === 3 && b === 3){
+    state.matchStats.goldenSeen = true;
+    return 'golden_point';
+  }
+  if(state.config.gameRule === 'doubleAdvantageStar' && a >= 3 && b >= 3){
+    if(a === b && state.starPointActive){
+      state.matchStats.starSeen = true;
+      return 'star_point';
+    }
+    if(a === b) return '40_all';
+    return a > b ? 'adv_team_a' : 'adv_team_b';
+  }
+
+  if(serverPoints === returnPoints){
+    if(serverPoints === 0) return '0_0';
+    if(serverPoints === 1) return '15_all';
+    if(serverPoints === 2) return '30_all';
+    if(serverPoints === 3) return '40_all';
+  }
+  return LABELS[serverPoints] + '_' + LABELS[returnPoints];
+}
+function queueScoreAnnouncement(){
+  const f = scoreFileName();
+  if(f) queueFiles([f]);
+}
+
+function isSetWonDirect(team){
+  const other = team === 0 ? 1 : 0;
+  return state.games[team] >= state.config.gamesPerSet && (state.games[team] - state.games[other] >= 2);
+}
+
+function buildInstagramSummary(entry){
+  return `🎾 ${entry.winnerName} remporte le match face à ${entry.loserName}\n\n` +
+    `Score : ${entry.scoreLine}\n` +
+    `Format : ${entry.formatLine}\n` +
+    `Durée : ${entry.duration}\n` +
+    `Points marqués : ${entry.pointsA} - ${entry.pointsB}\n` +
+    `Golden point : ${entry.goldenSeen ? 'oui' : 'non'}\n` +
+    `Star point : ${entry.starSeen ? 'oui' : 'non'}\n\n` +
+    `Résumé : ${entry.winnerName} s'impose après un match ${entry.adjective}.\n` +
+    `#padel #tennis #sunsetpadelclub`;
+}
+function saveTournamentEntry(winner){
+  const loser = winner === 0 ? 1 : 0;
+  const entry = {
+    id: Date.now(),
+    dateLabel: new Date().toLocaleString('fr-FR'),
+    winnerName: winner === 0 ? state.config.teamA : state.config.teamB,
+    loserName: loser === 0 ? state.config.teamA : state.config.teamB,
+    scoreLine: state.sets.map(s => `${s[0]}-${s[1]}`).join(' | ') || setSummary(),
+    formatLine: `${state.config.sport} · ${state.config.gameRule === 'classic' ? 'avantage' : state.config.gameRule === 'golden' ? 'golden point' : '2 avantages + star point'} · ${state.config.setsToWin} set(s) gagnant(s) · ${state.config.gamesPerSet} jeux`,
+    duration: formatClock(state.elapsedSeconds),
+    pointsA: state.matchStats.pointsA,
+    pointsB: state.matchStats.pointsB,
+    goldenSeen: state.matchStats.goldenSeen,
+    starSeen: state.matchStats.starSeen,
+  };
+  entry.adjective = entry.goldenSeen || entry.starSeen ? 'serré et intense' : 'solide';
+  entry.summary = buildInstagramSummary(entry);
+  state.tournamentHistory.unshift(entry);
+  if(state.tournamentHistory.length > 30) state.tournamentHistory.pop();
+}
+function renderHistory(){
+  const list = $('historyList');
+  if(!list) return;
+  if(!state.tournamentHistory.length){
+    list.innerHTML = '<div class="history-item" style="cursor:default">Aucun match terminé pour le moment.</div>';
+    return;
+  }
+  list.innerHTML = state.tournamentHistory.map(entry => `
+    <button class="history-item" data-entry-id="${entry.id}">
+      <div class="line1">${entry.winnerName} def. ${entry.loserName}</div>
+      <div class="line2">${entry.scoreLine} · ${entry.duration}</div>
+      <div class="line3">${entry.dateLabel}</div>
+    </button>
+  `).join('');
+  list.querySelectorAll('[data-entry-id]').forEach(btn => {
+    btn.addEventListener('click', () => openSummary(btn.getAttribute('data-entry-id')));
+  });
+}
+function openSummary(entryId){
+  const entry = state.tournamentHistory.find(x => String(x.id) === String(entryId));
+  if(!entry) return;
+  $('summaryText').value = entry.summary;
+  $('summaryModal').style.display = 'flex';
+}
+function closeSummary(){ $('summaryModal').style.display = 'none'; }
+
+function updateSetPills(){
+  const set1 = state.sets[0] || [state.games[0], state.games[1]];
+  const set2 = state.sets[1] || [state.sets[0] ? state.games[0] : 0, state.sets[0] ? state.games[1] : 0];
+  if($('setA1')) $('setA1').textContent = set1[0];
+  if($('setB1')) $('setB1').textContent = set1[1];
+  if($('setA2')) $('setA2').textContent = set2[0];
+  if($('setB2')) $('setB2').textContent = set2[1];
+}
+function updateLeaderVisuals(){
+  const panelA = $('teamPanelA');
+  const panelB = $('teamPanelB');
+  if(!panelA || !panelB) return;
+  const wonA = wonSets(0), wonB = wonSets(1);
+  let leader = null;
+  if(state.winner !== null) leader = state.winner;
+  else if(wonA !== wonB) leader = wonA > wonB ? 0 : 1;
+  else if(state.games[0] !== state.games[1]) leader = state.games[0] > state.games[1] ? 0 : 1;
+  else if(state.gamePoints[0] !== state.gamePoints[1]) leader = state.gamePoints[0] > state.gamePoints[1] ? 0 : 1;
+  panelA.classList.toggle('leader', leader === 0);
+  panelB.classList.toggle('leader', leader === 1);
+}
+function animateScoreIfChanged(id, nextValue, idx){
+  const el = $(id);
+  if(!el){ state.lastDisplayedPoints[idx] = nextValue; return; }
+  const prev = state.lastDisplayedPoints[idx];
+  if(prev !== null && String(prev) !== String(nextValue)){
+    el.classList.remove('pop');
+    el.classList.remove('blink');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    el.classList.add('blink');
+    setTimeout(() => {
+      el.classList.remove('pop');
+      el.classList.remove('blink');
+    }, 380);
+  }
+  state.lastDisplayedPoints[idx] = nextValue;
+}
+
+function render(){
+  if($('teamANameTop')) $('teamANameTop').textContent = state.config.teamA;
+  if($('teamBNameTop')) $('teamBNameTop').textContent = state.config.teamB;
+  const scoreA = displayPoint(0);
+  const scoreB = displayPoint(1);
+  if($('pointA')) $('pointA').textContent = scoreA;
+  if($('pointB')) $('pointB').textContent = scoreB;
+  animateScoreIfChanged('pointA', scoreA, 0);
+  animateScoreIfChanged('pointB', scoreB, 1);
+  updateSetPills();
+  updateLeaderVisuals();
+  if($('matchClock')) $('matchClock').textContent = formatClock(state.elapsedSeconds);
+  const statusEl = $('statusText');
+  const serveEl = $('serveMid');
+  const pauseEl = $('pauseBtn');
+  if(statusEl) statusEl.textContent = currentStatusText();
+  if(serveEl) serveEl.textContent = state.server === 0 ? 'Service ' + state.config.teamA : 'Service ' + state.config.teamB;
+  if(pauseEl) pauseEl.textContent = state.paused ? 'Reprendre chrono' : 'Pause chrono';
+  const clockEl = $('matchClock');
+  if(clockEl && clockEl.parentElement) clockEl.parentElement.classList.toggle('paused', !!state.paused);
+}
+
+function resetMatchState(){
+  state.started = false;
+  state.paused = false;
+  state.winner = null;
+  state.server = state.config.firstServer;
+  state.gamePoints = [0,0];
+  state.games = [0,0];
+  state.sets = [];
+  state.history = [];
+  state.advantageWins = [0,0];
+  state.starPointActive = false;
+  state.elapsedSeconds = 0;
+  state.matchStats = {pointsA:0,pointsB:0,goldenSeen:false,starSeen:false};
+  state.lastDisplayedPoints = [null,null];
+  stopTimer();
+  render();
+}
+
+function finishSet(winner){
+  state.sets.push([...state.games]);
+  state.games = [0,0];
+  state.gamePoints = [0,0];
+  state.advantageWins = [0,0];
+  state.starPointActive = false;
+  queueFiles([winner === 0 ? 'set_team_a' : 'set_team_b']);
+  queuePersonalNameAnnouncement(winner);
+  if(wonSets(winner) >= state.config.setsToWin){
+    state.winner = winner;
+    stopTimer();
+    saveTournamentEntry(winner);
+    renderHistory();
+    queueFiles([winner === 0 ? 'match_team_a' : 'match_team_b']);
+    queuePersonalNameAnnouncement(winner);
+  }
+}
+function finishGame(winner){
+  state.games[winner] += 1;
+  state.gamePoints = [0,0];
+  state.advantageWins = [0,0];
+  state.starPointActive = false;
+  state.server = state.server === 0 ? 1 : 0;
+  queueFiles([winner === 0 ? 'jeu_team_a' : 'jeu_team_b']);
+  queuePersonalNameAnnouncement(winner);
+  if(isSetWonDirect(winner)) finishSet(winner);
+  else if(state.config.enableTiebreak && state.games[winner] === state.config.gamesPerSet + 1) finishSet(winner);
+}
+function evaluatePoint(scorer){
+  const other = scorer === 0 ? 1 : 0;
+  const a = state.gamePoints[scorer], b = state.gamePoints[other];
+
+  if(isTiebreak()){
+    if(a >= 7 && a - b >= 2){
+      state.games[scorer] += 1;
+      finishSet(scorer);
+    } else queueScoreAnnouncement();
+    return;
+  }
+  if(state.config.gameRule === 'classic'){
+    if(a >= 4 && a - b >= 2) finishGame(scorer);
+    else queueScoreAnnouncement();
+    return;
+  }
+  if(state.config.gameRule === 'golden'){
+    if(a >= 4) finishGame(scorer);
+    else queueScoreAnnouncement();
+    return;
+  }
+  if(state.config.gameRule === 'doubleAdvantageStar'){
+    if(a >= 4 && b <= 2){ finishGame(scorer); return; }
+    if(a >= 4 && b >= 3){
+      if(a - b === 1) state.advantageWins[scorer] += 1;
+      if(state.advantageWins[0] >= 2 || state.advantageWins[1] >= 2) state.starPointActive = true;
+      if(state.starPointActive && a > b){ finishGame(scorer); return; }
+      if(a >= 5 && a - b >= 2){ finishGame(scorer); return; }
+    }
+    queueScoreAnnouncement();
+  }
+}
+function addPoint(team){
+  if(state.winner !== null || state.paused) return;
+  if(!state.started) state.started = true;
+  saveSnapshot();
+  state.gamePoints[team] += 1;
+  if(team === 0) state.matchStats.pointsA += 1;
+  else state.matchStats.pointsB += 1;
+  evaluatePoint(team);
+  render();
+}
+function finishMatchManually(){
+  if(state.winner !== null) return;
+  const winner = wonSets(0) > wonSets(1) ? 0 : wonSets(1) > wonSets(0) ? 1 : (state.games[0] >= state.games[1] ? 0 : 1);
+  state.winner = winner;
+  stopTimer();
+  saveTournamentEntry(winner);
+  renderHistory();
+  queueFiles([winner === 0 ? 'match_team_a' : 'match_team_b']);
+  queuePersonalNameAnnouncement(winner);
+  render();
+}
+
+function bindScorePad(scoreId, team){
+  const el = $(scoreId);
+  if(!el) return;
+  let longPress = false;
+  let timer = null;
+
+  const start = (e) => {
+    e.preventDefault();
+    longPress = false;
+    timer = setTimeout(() => {
+      longPress = true;
+      restoreSnapshot();
+      render();
+    }, 550);
+  };
+  const end = (e) => {
+    e.preventDefault();
+    if(timer){ clearTimeout(timer); timer = null; }
+    if(!longPress) addPoint(team);
+  };
+
+  el.addEventListener('touchstart', start, {passive:false});
+  el.addEventListener('touchend', end, {passive:false});
+  el.addEventListener('mousedown', start);
+  el.addEventListener('mouseup', end);
+  el.addEventListener('mouseleave', () => { if(timer){ clearTimeout(timer); timer = null; } });
+}
+
+// ===== V18 Bluetooth multi-boutons =====
+// Mode visé pour 1 seul bouton :
+//  - 1 clic  -> paire A
+//  - 2 clics -> paire B
+//  - clic long -> annuler
+let btSingleTimer = null;
+let btLongTimer = null;
+let btPressCount = 0;
+let btKeyIsDown = false;
+
+function setBtStatus(text){
+  const el = $('btStatus');
+  if(el) el.textContent = text;
+}
+function triggerBtSingle(source){
+  addPoint(0);
+  setBtStatus('Bluetooth: 1 clic détecté (' + source + ') → paire A');
+}
+function triggerBtDouble(source){
+  addPoint(1);
+  setBtStatus('Bluetooth: double clic détecté (' + source + ') → paire B');
+}
+function triggerBtUndo(source){
+  restoreSnapshot();
+  render();
+  setBtStatus('Bluetooth: clic long détecté (' + source + ') → annulation');
+}
+function classifyBluetoothSignal(e){
+  const key = (e.key || '').toLowerCase();
+  const code = (e.code || '').toLowerCase();
+  const keyCode = e.keyCode || 0;
+
+  if(key === 'audiovolumeup' || key === 'volumeup' || code === 'audiovolumeup' || keyCode === 175){
+    return 'CamKix/Volume+';
+  }
+  if(key === 'mediatracknext' || key === 'unidentified' || code === 'mediatracknext'){
+    return 'Remote/Flic';
+  }
+  if(
+    key === 'enter' || key === ' ' || key === 'spacebar' ||
+    key === 'arrowright' || key === 'arrowleft' ||
+    key === 'pagedown' || key === 'pageup' ||
+    key === 'mediaplaypause' || key === 'media play pause' ||
+    code === 'enter' || code === 'space' ||
+    code === 'arrowright' || code === 'arrowleft'
+  ){
+    return 'Satechi/HID';
+  }
+  return null;
+}
+function beginBluetoothPress(source){
+  if(btKeyIsDown) return;
+  btKeyIsDown = true;
+  clearTimeout(btLongTimer);
+  btLongTimer = setTimeout(() => {
+    btLongTimer = null;
+    btPressCount = 0;
+    clearTimeout(btSingleTimer);
+    btSingleTimer = null;
+    triggerBtUndo(source);
+  }, 650);
+}
+function endBluetoothPress(source){
+  btKeyIsDown = false;
+  if(!btLongTimer) return;
+
+  clearTimeout(btLongTimer);
+  btLongTimer = null;
+  btPressCount += 1;
+
+  if(btPressCount === 1){
+    clearTimeout(btSingleTimer);
+    btSingleTimer = setTimeout(() => {
+      triggerBtSingle(source);
+      btPressCount = 0;
+    }, 320);
+  } else if(btPressCount === 2){
+    clearTimeout(btSingleTimer);
+    btSingleTimer = null;
+    triggerBtDouble(source);
+    btPressCount = 0;
+  }
+}
+function handleBluetoothKeyDown(e){
+  const source = classifyBluetoothSignal(e);
+  if(!source) return;
+  e.preventDefault();
+  beginBluetoothPress(source);
+}
+function handleBluetoothKeyUp(e){
+  const source = classifyBluetoothSignal(e);
+  if(!source) return;
+  e.preventDefault();
+  endBluetoothPress(source);
+}
+document.addEventListener('keydown', handleBluetoothKeyDown);
+document.addEventListener('keyup', handleBluetoothKeyUp);
+
+$('startMatchBtn').addEventListener('click', () => {
+  try{
+    cfgFromUI();
+    state.config.sport = 'padel';
+    resetMatchState();
+    $('setupScreen').classList.add('hidden');
+    $('scoreScreen').classList.remove('hidden');
+    state.started = true;
+    startTimer();
+    render();
+    setBtStatus('Bluetooth: prêt (CamKix / Flic / Satechi)');
+  } catch(e){
+    alert('Erreur au lancement du match : ' + e.message);
+    console.error(e);
+  }
+});
+$('backConfigBtn').addEventListener('click', () => {
+  stopTimer();
+  renderHistory();
+  $('scoreScreen').classList.add('hidden');
+  $('setupScreen').classList.remove('hidden');
+});
+$('undoBtn').addEventListener('click', restoreSnapshot);
+$('pauseBtn').addEventListener('click', () => {
+  state.paused = !state.paused;
+  render();
+});
+$('endMatchBtn').addEventListener('click', finishMatchManually);
+$('closeSummaryBtn').addEventListener('click', closeSummary);
+$('summaryModal').addEventListener('click', (e) => { if(e.target.id === 'summaryModal') closeSummary(); });
+$('copySummaryBtn').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText($('summaryText').value); } catch(e){}
+});
+
+enableAutoClear('teamA1');
+enableAutoClear('teamA2');
+enableAutoClear('teamB1');
+enableAutoClear('teamB2');
+bindScorePad('pointA', 0);
+bindScorePad('pointB', 1);
+warmAudioCache();
+renderHistory();
+setBtStatus('Bluetooth: prêt (CamKix / Flic / Satechi)');
+</script>
+</body>
+</html>
